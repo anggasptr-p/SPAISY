@@ -1,198 +1,90 @@
-# 🚀 SYSTEM BLUEPRINT & PROMPT: ALLIO-SHIELD 32 WEB DASHBOARD
+# 🌿 SPAISY (Sprayer Automatic System)
+**Sistem Otomatisasi Penyemprotan Biopestisida Berbasis IoT (ESP32) untuk Lahan SIKAP — SMAN 1 Kepanjen**
 
-> **Instructions for AI Coder Agent:** You are an expert Full-Stack Engineer specializing in Next.js 14+ (App Router), TypeScript, Tailwind CSS, PWA, Upstash Redis, and MQTT. Build a production-ready, ultra-responsive Web Dashboard & Control Center for the **ALLIO-SHIELD 32** IoT Eco-Pesticide project based on the following specifications.
-
----
-
-## 1. TECH STACK & DEPENDENCIES
-
-* **Framework:** Next.js 14/15 (App Router, TypeScript, Strict Mode)
-* **Styling:** Tailwind CSS (Dark Mode / Glassmorphism Aesthetics), `lucide-react` (Icons), `framer-motion` (Smooth Animations)
-* **Data Visualization:** `chart.js` & `react-chartjs-2` (Real-time telemetry trend graphs)
-* **3D Hardware Viewer:** `@google/model-viewer` or `@react-three/fiber` (Render `.glb` mechanical model)
-* **State & Security Store:** `@upstash/redis` (Serverless Redis KV)
-* **Hardware Messaging:** `mqtt` (HiveMQ Cloud via Secure WebSockets / TLS `wss://`)
-* **PWA Engine:** `next-pwa` or Custom Service Worker (`public/sw.js`) + `public/manifest.json`
+![Next.js](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js)
+![ESP32](https://img.shields.io/badge/Hardware-ESP32_DevKit_V1-red?style=flat-square&logo=espressif)
+![MQTT](https://img.shields.io/badge/Protocol-MQTT_TLS-purple?style=flat-square)
+![Redis](https://img.shields.io/badge/Security-Upstash_Redis_SAS-DC382D?style=flat-square&logo=redis)
 
 ---
 
-## 2. PROJECT FILE STRUCTURE (NEXT.JS APP ROUTER)
+## 📖 Tentang Proyek
+**SPAISY (Sprayer Automatic System)** adalah inovasi purwarupa sistem pertanian presisi berbasis *Internet of Things* (IoT) yang dirancang untuk mendukung efisiensi pengelolaan tanaman pada program **SIKAP (Sekolah Inovasi Ketahanan Pangan)** di **SMAN 1 Kepanjen**.
 
-```text
-allio-shield-web/
-├── app/
-│   ├── api/
-│   │   ├── auth/
-│   │   │   ├── login/route.ts      # Auth & Overwrite Session Token in Redis
-│   │   │   └── logout/route.ts     # Destroy Cookie & Redis Session
-│   │   ├── control/route.ts        # Send MQTT Command (Pump ON/OFF, Mode, PWM)
-│   │   └── telemetry/route.ts      # Fetch Latest Telemetry (Redis/MQTT Cache)
-│   ├── login/
-│   │   └── page.tsx                # Glassmorphic Login UI
-│   ├── globals.css                 # Tailwind directives + Custom Glass UI
-│   ├── layout.tsx                  # Root layout + PWA Registration
-│   └── page.tsx                    # Main Telemetry & Control Dashboard
-├── components/
-│   ├── ControlPanel.tsx            # AUTO/MANUAL toggle, Pump Switch, PWM Slider
-│   ├── MetricCard.tsx              # Reusable Telemetry Display Cards
-│   ├── ModelViewer3D.tsx           # GLB Mechanical 3D Renderer Component
-│   ├── TelemetryChart.tsx          # Real-time Temp & Moisture Line Graph
-│   └── UserSessionBadge.tsx        # Session status & Force Kick-out Notice
-├── middleware.ts                   # Strict Single Active Session Enforcement
-├── public/
-│   ├── icon-192.png                # PWA Icon 192x192
-│   ├── icon-512.png                # PWA Icon 512x512
-│   ├── manifest.json               # Web App Manifest Specification
-│   ├── sw.js                       # Service Worker (Offline Cache-First)
-│   └── models/
-│       └── allio-shield.glb        # 3D Mechanical CAD Model
-├── lib/
-│   ├── mqtt.ts                     # MQTT HiveMQ Connection Singleton
-│   ├── redis.ts                    # Upstash Redis Client Singleton
-│   └── utils.ts                    # Helper functions (Formatters, Classnames)
-├── .env.local                      # Environment Variables Template
-└── tailwind.config.js              # Tailwind custom colors & glass utilities
+Sistem ini memadukan pemantauan kondisi mikroklimat dan kelembapan media tanam secara *real-time* dengan kendali aktuator penyemprotan biopestisida dua arah (*bidirectional*) yang dapat diakses dari jarak jauh melalui antarmuka web modern.
+
+---
+
+## ✨ Fitur Utama
+* **Dual-Mode Operation (`AUTO` & `MANUAL`):**
+  * **Mode Otomatis:** Mengaktifkan pompa penyemprotan secara mandiri berdasarkan ambang batas (*threshold*) kelembapan tanah yang terbaca oleh sensor.
+  * **Mode Manual:** Memberikan kendali langsung kepada pengelola lahan untuk menyalakan atau mematikan penyemprotan kapan saja melalui dasbor web.
+* **Komunikasi Real-Time Berlatensi Rendah:** Menggunakan protokol **MQTT over TLS** (EMQX Cloud) untuk sinkronisasi telemetri sensor dan instruksi aktuator secara instan.
+* **Single Active Session (SAS) Guard:** Dilengkapi lapisan keamanan berbasis **Upstash Redis** untuk mencegah konflik kendali ganda (*race condition*) saat sistem diakses lebih dari satu perangkat secara bersamaan.
+* **Antarmuka Eco-Glassmorphism:** Desain dasbor responsif berlatar lahan pertanian dengan tingkat keterbacaan tinggi untuk penggunaan di luar ruangan (*outdoor*).
+
+---
+
+## 🛠️ Arsitektur & Spesifikasi Perangkat Keras
+Purwarupa lapangan ditenagai oleh mikrokontroler **ESP32 DevKit V1 (30-Pin)** dengan konfigurasi pin berikut:
+
+| Komponen / Modul | Fungsi | Pin ESP32 | Keterangan |
+| :--- | :--- | :---: | :--- |
+| **DHT11** | Sensor Suhu & Kelembapan Udara | `D4` (GPIO 4) | Pembacaan mikroklimat area tanam |
+| **Capacitive Soil Moisture (LM393)** | Sensor Kelembapan Tanah | `D34` (GPIO 34) | Input analog (`AO`), catu daya `3V3` |
+| **Driver MOSFET IRF520** | Kendali Daya Pompa DC | `D25` (GPIO 25) | Sinyal PWM 1 kHz + Dioda *Flyback* 1N4007 |
+| **Pompa Mini DC + Nozzle Kabut** | Aktuator Penyemprotan | Output MOSFET | Distribusi cairan biopestisida merata |
+
+---
+
+## 💻 Stack Teknologi Web
+* **Framework:** Next.js 15 (App Router) & TypeScript
+* **Styling:** Tailwind CSS (Eco-Glassmorphism UI)
+* **Message Broker:** EMQX Cloud Serverless (MQTT / Secure WebSockets)
+* **Session & State Lock:** Upstash Redis REST API
+* **Deployment:** Vercel Edge Network
+
+---
+
+## 🚀 Instalasi & Pengembangan Lokal
+
+### 1. Kloning Repositori
+```bash
+git clone https://github.com/anggasptr-p/SPAISY.git
+cd SPAISY
 ```
 
----
-
-## 3. CORE ARCHITECTURE & LOGIC SPECIFICATIONS
-
-### A. Strict Single Active Session (SAS) & Security Guard
-* **Principle:** Hanya **1 device** yang boleh mengontrol alat dalam satu waktu.
-* **Flow:**
-  1. User mengisi password di `/login`.
-  2. Next.js API `/api/auth/login` mencocokkan hash `bcryptjs` password.
-  3. Jika valid, buat `sessionToken` baru (UUID v4) lalu simpan ke **Upstash Redis** pada key `'allio_active_session'` (TTL 86400s).
-  4. Set `session_token` di HTTP-Only Cookie pada response client.
-  5. **`middleware.ts` Intercept:** Mengintersepsi setiap request ke `/` dan `/api/*`. Mengambil cookie `session_token` dan membandingkannya dengan token yang ada di Upstash Redis.
-  6. **Force Kick-Out:** Jika `cookieToken !== activeRedisToken`, hapus cookie, kirim HTTP status `401 Unauthorized`, dan redirect ke `/login?reason=session_expired`.
-
-### B. Telemetry & Control Data Payload (JSON Schemas)
-
-* **Telemetry Payload (ESP32 $\rightarrow$ MQTT Topic: `allio/telemetry`):**
-```json
-{
-  "temp": 31.4,
-  "hum_air": 65.2,
-  "hum_soil": 38.0,
-  "tank_level": 82.5,
-  "mode": "AUTO",
-  "pump_status": "OFF",
-  "pwm_speed": 100,
-  "timestamp": 1730900000
-}
+### 2. Instalasi Dependensi
+```bash
+npm install
 ```
 
-* **Control Command Payload (Web Dashboard $\rightarrow$ MQTT Topic: `allio/control`):**
-```json
-{
-  "command": "SET_PUMP",      // Options: "SET_MODE", "SET_PUMP", "SET_PWM"
-  "mode": "MANUAL",           // Options: "AUTO", "MANUAL"
-  "pump": "ON",               // Options: "ON", "OFF"
-  "pwm_speed": 75,            // Range: 50 - 100 (% output power for experimental setup)
-  "sender_session": "uuid-v4"
-}
-```
-
----
-
-## 4. API & MIDDLEWARE IMPLEMENTATION SNIPPETS
-
-### A. Environment Variables (`.env.local`)
+### 3. Konfigurasi Environment Variables
+Buat file `.env.local` di direktori utama proyek dan sesuaikan dengan kredensial layanan *cloud* Anda:
 ```env
-DASHBOARD_PASSWORD_HASH="$2a$10$wE..." # Hash of your custom password
-UPSTASH_REDIS_REST_URL="https://your-redis-url.upstash.io"
-UPSTASH_REDIS_REST_TOKEN="YourUpstashRestToken"
-NEXT_PUBLIC_MQTT_BROKER_URL="wss://your-hivemq-broker.hivemq.cloud:8884/mqtt"
-MQTT_USERNAME="allio_web"
-MQTT_PASSWORD="YourMqttPassword"
+UPSTASH_REDIS_REST_URL=your_upstash_redis_url
+UPSTASH_REDIS_REST_TOKEN=your_upstash_redis_token
+NEXT_PUBLIC_MQTT_BROKER_URL=wss://your-broker-host:8084/mqtt
+MQTT_USERNAME=your_mqtt_username
+MQTT_PASSWORD=your_mqtt_password
 ```
 
-### B. Upstash Redis & Middleware Enforcer (`middleware.ts`)
-```typescript
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { Redis } from '@upstash/redis';
-
-const redis = Redis.fromEnv();
-
-export async function middleware(request: NextRequest) {
-  const path = request.nextUrl.pathname;
-
-  // Allow static assets, login page, and login API
-  if (path.startsWith('/login') || path.startsWith('/api/auth/login') || path.includes('.')) {
-    return NextResponse.next();
-  }
-
-  const clientToken = request.cookies.get('session_token')?.value;
-
-  if (!clientToken) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-
-  // Fetch active session from Redis KV
-  const activeToken = await redis.get<string>('allio_active_session');
-
-  // Single Active Session Verification
-  if (!activeToken || clientToken !== activeToken) {
-    const response = NextResponse.redirect(new URL('/login?reason=session_expired', request.url));
-    response.cookies.delete('session_token');
-    return response;
-  }
-
-  return NextResponse.next();
-}
-
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
-};
+### 4. Jalankan Server Pengembangan
+```bash
+npm run dev
 ```
-
-### C. Web App Manifest (`public/manifest.json`)
-```json
-{
-  "name": "ALLIO-SHIELD 32 Control Center",
-  "short_name": "ALLIO32",
-  "description": "Smart Eco-Pesticide IoT Controller & Telemetry Dashboard",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#10b981",
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
-}
-```
+Buka `http://localhost:3000` melalui peramban untuk mengakses dasbor kendali.
 
 ---
 
-## 5. UI/UX DESIGN GUIDELINES FOR AI FRONTEND ENGINE
-
-1. **Theme:** Deep Dark Cyberpunk / Emerald Glassmorphism (`bg-slate-950`, `border-emerald-500/20`, `backdrop-blur-md`).
-2. **Dashboard Layout:**
-   * **Header:** Logo + Project Name ("ALLIO-SHIELD 32"), Real-time Connection Status Indicator (Green Pulse = Connected, Red = Disconnected), and Logout Button.
-   * **Row 1 (Telemetry Cards):** 4 Responsive Cards (Suhu Udara °C, Kelembapan Udara %, Kelembapan Tanah %, Level Tangki Biopestisida %).
-   * **Row 2 (Main Control & 3D Viewer):**
-     * **Left Box:** Control Panel (Toggle Mode AUTO/MANUAL, Switch Pump ON/OFF, PWM Speed Slider 50%-100% untuk eksperimen debit pipa).
-     * **Right Box:** Interactive 3D Model Viewer rendering `allio-shield.glb` (atau fallback Diagram Mekanis jika asset belum dimuat).
-   * **Row 3 (Telemetry Trends):** Chart.js Line Graph menampilkan grafik histori Suhu vs Kelembapan Tanah secara real-time.
+## 👥 Tim Peneliti (Kelas XI-4 — SMAN 1 Kepanjen)
+* Achmad Fatahillah
+* Ahmad Fauzi Akbar
+* Apremella Fitrine
+* Ardhany Satria D.
+* Ardhiansyah Emir A.
+* Athaya Arnawama F.
 
 ---
 
-## 📚 DAFTAR PUSTAKA ACUAN
-
-1. **Archibald, J. (2021).** *The Offline Cookbook: Service Worker Caching Strategies*. W3C / Web.dev Documentation.
-2. **Hillar, G. O. (2017).** *MQTT Essentials - A Lightweight IoT Protocol*. Birmingham: Packt Publishing.
-3. **Lockhart, J. (2022).** *Modern Web Authentication: Sessions, JWTs, and Serverless Edge Security*. Sebastopol: O'Reilly Media.
-4. **Upstash Team. (2023).** *Redis for Serverless Architectures and Edge Middleware Documentation*. Upstash Docs.
-5. **Vercel Engineering. (2024).** *Next.js Authentication and Middleware Execution Flow*. Vercel Documentation.
+*Dikembangkan sebagai bagian dari Karya Tulis Ilmiah — Program SIKAP SMAN 1 Kepanjen (2026).*
