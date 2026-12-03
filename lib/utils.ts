@@ -22,15 +22,15 @@ export function formatClock(timestampMs: number): string {
 }
 
 export function formatRelative(timestampMs: number, now = Date.now()): string {
-  if (!timestampMs) return 'no data yet';
+  if (!timestampMs) return 'belum ada data';
   const delta = Math.max(0, Math.round((now - timestampMs) / 1000));
-  if (delta < 5) return 'just now';
-  if (delta < 60) return `${delta}s ago`;
+  if (delta < 5) return 'baru saja';
+  if (delta < 60) return `${delta} dtk lalu`;
   const minutes = Math.floor(delta / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return `${minutes} mnt lalu`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (hours < 24) return `${hours} jam lalu`;
+  return `${Math.floor(hours / 24)} hr lalu`;
 }
 
 export function shortToken(token: string | undefined | null): string {

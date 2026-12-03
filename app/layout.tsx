@@ -4,11 +4,11 @@ import PwaRegister from '@/components/PwaRegister';
 
 export const metadata: Metadata = {
   title: {
-    default: 'SPAISY — Sprayer Automatic System',
-    template: '%s • SPAISY',
+    default: 'SPAISY: Sprayer Automatic System',
+    template: '%s · SPAISY',
   },
   description:
-    'SPAISY (Sprayer Automatic System) — sistem otomatisasi penyemprotan pestisida Lahan SIKAP, SMAN 1 Kepanjen. Telemetri langsung, akses perangkat tunggal, dan kontrol pompa via MQTT.',
+    'SPAISY (Sprayer Automatic System) adalah sistem otomatisasi penyemprotan biopestisida Lahan SIKAP, SMAN 1 Kepanjen. Telemetri langsung, satu perangkat aktif, dan kontrol pompa lewat MQTT.',
   applicationName: 'SPAISY',
   manifest: '/manifest.json',
   icons: {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'SPAISY',
   },
   formatDetection: { telephone: false },
@@ -30,13 +30,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#022c22',
+  themeColor: '#F6F1E3',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
-      <body className="min-h-screen">
+      <body className="min-h-dvh bg-paper-100">
         {children}
         <PwaRegister />
       </body>

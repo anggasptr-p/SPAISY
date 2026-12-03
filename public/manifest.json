@@ -1,13 +1,13 @@
 {
-  "name": "SPAISY — Sprayer Automatic System",
+  "name": "SPAISY: Sprayer Automatic System",
   "short_name": "SPAISY",
-  "description": "Sistem Otomatisasi Penyemprotan Pestisida Lahan SIKAP — SMAN 1 Kepanjen",
+  "description": "Sistem otomatisasi penyemprotan biopestisida Lahan SIKAP, SMAN 1 Kepanjen.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#020617",
-  "theme_color": "#059669",
+  "background_color": "#F6F1E3",
+  "theme_color": "#1F6F4A",
   "categories": ["utilities", "productivity"],
   "icons": [
     {

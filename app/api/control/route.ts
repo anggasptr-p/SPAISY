@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { publishControl } from '@/lib/mqtt';
+import { LATEST_KEY, getMemoryTelemetry, publishControl } from '@/lib/mqtt';
+import { redis } from '@/lib/redis';
 import { applySimulatedControl } from '@/lib/simulator';
 import { normalizeMode, normalizePump } from '@/lib/telemetry';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
@@ -18,6 +19,17 @@ interface ControlBody {
   mode?: unknown;
   pump?: unknown;
   pwm_speed?: unknown;
+}
+
+/** Mirrors the precedence in /api/telemetry: a device frame anywhere means the UI is live. */
+async function hasLiveTelemetry(): Promise<boolean> {
+  if (getMemoryTelemetry().latest) return true;
+  if (!redis) return false;
+  try {
+    return Boolean(await redis.get(LATEST_KEY));
+  } catch {
+    return false;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -70,12 +82,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const published = await publishControl(payload);
-    if (!published) {
+    // If no device frame has ever arrived, the dashboard is reading the simulator, so the
+    // command must be applied there too, otherwise the next poll reverts the pump state.
+    if (!published || !(await hasLiveTelemetry())) {
       const simulated = applySimulatedControl(payload);
       return NextResponse.json({
         ok: true,
         demo: true,
-        published: false,
+        published,
         payload,
         telemetry: simulated,
       });

@@ -21,7 +21,7 @@ Sistem ini memadukan pemantauan kondisi mikroklimat dan kelembapan media tanam s
   * **Mode Manual:** Memberikan kendali langsung kepada pengelola lahan untuk menyalakan atau mematikan penyemprotan kapan saja melalui dasbor web.
 * **Komunikasi Real-Time Berlatensi Rendah:** Menggunakan protokol **MQTT over TLS** (EMQX Cloud) untuk sinkronisasi telemetri sensor dan instruksi aktuator secara instan.
 * **Single Active Session (SAS) Guard:** Dilengkapi lapisan keamanan berbasis **Upstash Redis** untuk mencegah konflik kendali ganda (*race condition*) saat sistem diakses lebih dari satu perangkat secara bersamaan.
-* **Antarmuka Eco-Glassmorphism:** Desain dasbor responsif berlatar lahan pertanian dengan tingkat keterbacaan tinggi untuk penggunaan di luar ruangan (*outdoor*).
+* **Antarmuka Buku Lahan:** Dasbor responsif bergaya catatan lahan (kertas hangat, hijau daun, aksen kuning panen) dengan kontras tinggi untuk penggunaan di luar ruangan (*outdoor*). Arah desain dan alasannya ada di [`DESIGN.md`](./DESIGN.md).
 
 ---
 
@@ -39,7 +39,7 @@ Purwarupa lapangan ditenagai oleh mikrokontroler **ESP32 DevKit V1 (30-Pin)** de
 
 ## 💻 Stack Teknologi Web
 * **Framework:** Next.js 15 (App Router) & TypeScript
-* **Styling:** Tailwind CSS (Eco-Glassmorphism UI)
+* **Styling:** Tailwind CSS (sistem warna paper/leaf/harvest, lihat `DESIGN.md`)
 * **Message Broker:** EMQX Cloud Serverless (MQTT / Secure WebSockets)
 * **Session & State Lock:** Upstash Redis REST API
 * **Deployment:** Vercel Edge Network

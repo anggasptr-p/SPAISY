@@ -17,25 +17,25 @@ function MechanicalDiagram({ tankLevel, pumpOn }: { tankLevel: number; pumpOn: b
   const liquidY = 230 - liquidHeight;
 
   return (
-    <svg viewBox="0 0 440 260" className="h-auto w-full" role="img" aria-label="Diagram mekanis SPAISY">
+    <svg
+      viewBox="0 0 440 260"
+      className="h-auto w-full"
+      role="img"
+      aria-label={`Diagram mekanis SPAISY, level tangki ${Math.round(level)} persen, pompa ${pumpOn ? 'menyala' : 'mati'}`}
+    >
       <defs>
         <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6ee7b7" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#10b981" stopOpacity="0.8" />
+          <stop offset="0%" stopColor="#6ee7b7" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#10b981" stopOpacity="0.75" />
         </linearGradient>
         <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#334155" />
           <stop offset="100%" stopColor="#0f172a" />
         </linearGradient>
-        <pattern id="dotgrid" width="20" height="20" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="1" fill="rgba(52,211,153,0.2)" />
-        </pattern>
         <clipPath id="tank-clip">
           <rect x="42" y="76" width="104" height="154" rx="14" />
         </clipPath>
       </defs>
-
-      <rect x="0" y="0" width="440" height="260" fill="url(#dotgrid)" opacity="0.8" />
 
       {/* Tank */}
       <rect
@@ -79,7 +79,7 @@ function MechanicalDiagram({ tankLevel, pumpOn }: { tankLevel: number; pumpOn: b
         {Math.round(level)}%
       </text>
 
-      {/* Pseudostem / frame */}
+      {/* Frame */}
       <rect x="30" y="236" width="380" height="6" rx="3" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.22)" />
 
       {/* Pipes */}
@@ -140,7 +140,7 @@ function MechanicalDiagram({ tankLevel, pumpOn }: { tankLevel: number; pumpOn: b
         POMPA DC
       </text>
 
-      {/* Nozzle + spray */}
+      {/* Nozzle and spray */}
       <rect
         x="296"
         y="118"
@@ -153,12 +153,7 @@ function MechanicalDiagram({ tankLevel, pumpOn }: { tankLevel: number; pumpOn: b
       <path d="M326 124 L338 124" stroke="rgba(52,211,153,0.6)" strokeWidth="2" />
       {pumpOn && (
         <g opacity="0.9">
-          {[
-            'M338 124 L358 108',
-            'M338 124 L362 124',
-            'M338 124 L358 140',
-            'M338 124 L352 96',
-          ].map((d) => (
+          {['M338 124 L358 108', 'M338 124 L362 124', 'M338 124 L358 140', 'M338 124 L352 96'].map((d) => (
             <path key={d} d={d} stroke="#34d399" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
           ))}
           {[
@@ -248,63 +243,59 @@ export default function ModelViewer3D({ hasModel, tankLevel, pumpOn, mode }: Mod
   }, [showModel]);
 
   return (
-    <section className="glass-panel flex h-full flex-col overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+    <section className="card overflow-hidden" aria-labelledby="model-title">
+      <header className="card-head">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300/25 bg-emerald-500/15 text-emerald-300">
-            <Box className="h-4 w-4" />
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-leaf-50 text-leaf-700">
+            <Box aria-hidden className="h-4 w-4" strokeWidth={1.9} />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-white">Model Mekanis 3D</h2>
-            <p className="text-[11px] text-slate-400">Visualisasi unit SPAISY</p>
+            <h2 id="model-title" className="text-sm font-semibold text-ink">
+              Rangkaian unit
+            </h2>
+            <p className="text-[11px] text-ink-muted">Tangki, pompa, nozel, dan kontroler ESP32</p>
           </div>
         </div>
-        <span className="chip border-emerald-400/30 bg-emerald-500/15 text-emerald-200">
-          {showModel ? 'GLB · CAD' : 'DIAGRAM'}
-        </span>
+        <span className="plot-tag">{showModel ? 'Model GLB' : 'Diagram'}</span>
       </header>
 
-      <div className="relative flex flex-1 items-center justify-center p-4">
-        <div className="pointer-events-none absolute inset-x-10 bottom-4 h-16 rounded-full bg-emerald-400/15 blur-2xl" />
+      <div className="p-3 sm:p-4">
         {showModel ? (
           <model-viewer
             ref={viewerRef}
             src="/models/allio-shield.glb"
-            alt="Model 3D mekanis SPAISY"
+            alt="Model 3D rangkaian mekanis SPAISY"
             camera-controls
             auto-rotate
             loading="lazy"
             shadow-intensity="1.1"
             exposure="0.95"
             touch-action="pan-y"
-            style={{ width: '100%', height: '340px', backgroundColor: 'transparent' }}
+            style={{ width: '100%', height: 'clamp(240px, 44vh, 320px)', backgroundColor: 'transparent' }}
           />
         ) : (
-          <MechanicalDiagram tankLevel={tankLevel} pumpOn={pumpOn} />
+          <div className="rounded-xl border border-leaf-900/30 bg-leaf-900 p-1.5 sm:p-2">
+            <MechanicalDiagram tankLevel={tankLevel} pumpOn={pumpOn} />
+          </div>
         )}
       </div>
 
-      <footer className="flex flex-wrap items-center gap-2 border-t border-white/10 px-5 py-3">
-        <span className="chip border-emerald-400/30 bg-emerald-500/15 text-emerald-200">
-          <Cpu className="h-3 w-3" />
+      <footer className="flex flex-wrap items-center gap-2 border-t border-paper-300 px-4 py-3 sm:px-5">
+        <span className="chip">
+          <Cpu aria-hidden className="h-3 w-3" />
           {mode}
         </span>
-        <span
-          className={cn(
-            'chip',
-            pumpOn
-              ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
-              : 'border-white/15 bg-white/10 text-slate-300',
-          )}
-        >
-          <Droplets className="h-3 w-3" />
-          Pompa {pumpOn ? 'ON' : 'OFF'}
+        <span className={cn('chip', pumpOn && 'border-leaf-300 bg-leaf-50 text-leaf-700')}>
+          <Droplets aria-hidden className="h-3 w-3" />
+          Pompa {pumpOn ? 'menyala' : 'mati'}
         </span>
         <span className="chip">
-          <Wind className="h-3 w-3" />
+          <Wind aria-hidden className="h-3 w-3" />
           Nozel kabut
         </span>
-        <span className="ml-auto font-mono text-[10px] text-slate-400">TANK {Math.round(tankLevel)}%</span>
+        <span className="ml-auto font-mono text-[10px] tabular-nums text-ink-muted">
+          Tangki {Math.round(tankLevel)}%
+        </span>
       </footer>
     </section>
   );

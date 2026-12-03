@@ -13,6 +13,8 @@ function isPublicPath(pathname: string): boolean {
   return (
     pathname === '/manifest.json' ||
     pathname === '/sw.js' ||
+    pathname === '/icon.svg' ||
+    pathname === '/sikap-bg.jpg' ||
     pathname.startsWith('/icon-') ||
     pathname.startsWith('/icons/') ||
     pathname.startsWith('/models/')

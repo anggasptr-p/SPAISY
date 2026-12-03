@@ -40,22 +40,22 @@ export default function UserSessionBadge({ shortId, expiresAt }: UserSessionBadg
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="hidden items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 shadow-lg shadow-black/20 backdrop-blur-md sm:flex">
-        <ShieldCheck className="h-4 w-4 text-emerald-300" />
+    <div className="flex items-center gap-1.5">
+      <div className="hidden items-center gap-2 rounded-lg border border-paper-300 bg-paper-100 px-2.5 py-1.5 sm:flex">
+        <ShieldCheck aria-hidden className="h-4 w-4 text-leaf-700" />
         <div className="leading-tight">
-          <p className="font-mono text-[11px] font-semibold text-white">#{shortId}</p>
-          <p className="text-[10px] text-slate-400">Sesi aktif{remaining ? ` · ${remaining}` : ''}</p>
+          <p className="font-mono text-[11px] font-semibold text-ink">#{shortId}</p>
+          <p className="text-[10px] text-ink-muted">Sesi{remaining ? ` · ${remaining}` : ' aktif'}</p>
         </div>
       </div>
       <button
         type="button"
         onClick={logout}
         disabled={loggingOut}
-        className="btn-ghost px-3 py-2 text-xs"
-        aria-label="Keluar dari dashboard"
+        className="btn-ghost min-h-11 min-w-11 px-2.5 text-xs sm:px-3"
+        aria-label={loggingOut ? 'Sedang keluar dari dashboard' : 'Keluar dari dashboard'}
       >
-        <LogOut className="h-4 w-4" />
+        <LogOut aria-hidden className="h-4 w-4" />
         <span className="hidden sm:inline">{loggingOut ? 'Keluar…' : 'Keluar'}</span>
       </button>
     </div>

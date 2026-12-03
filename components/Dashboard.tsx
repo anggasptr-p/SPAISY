@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Activity,
   Clock,
   Droplets,
   FlaskConical,
@@ -22,11 +20,17 @@ import MetricCard from '@/components/MetricCard';
 import ModelViewer3D from '@/components/ModelViewer3D';
 import TelemetryChart from '@/components/TelemetryChart';
 import UserSessionBadge from '@/components/UserSessionBadge';
-import type { ControlPayload, TelemetryResponse } from '@/lib/types';
+import type { ControlPayload, Telemetry, TelemetryResponse } from '@/lib/types';
 import { cn, formatClock, formatNumber, formatRelative } from '@/lib/utils';
 
 type CommandBody = Pick<ControlPayload, 'command' | 'mode' | 'pump' | 'pwm_speed'>;
 type Toast = { type: 'success' | 'error'; message: string } | null;
+
+/** Commanded values held in the UI until the unit reports a newer frame. */
+type PendingControl = {
+  patch: Partial<Pick<Telemetry, 'mode' | 'pump_status' | 'pwm_speed'>>;
+  baseline: number | null;
+};
 
 interface DashboardProps {
   sessionId: string;
@@ -42,7 +46,15 @@ export default function Dashboard({ sessionId, expiresAt, hasModel }: DashboardP
   const [busyCommand, setBusyCommand] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>(null);
   const [now, setNow] = useState(0);
+  const [pendingControl, setPendingControl] = useState<PendingControl | null>(null);
+  const pendingControlRef = useRef<PendingControl | null>(null);
+  const latestTimestampRef = useRef<number | null>(null);
   const mounted = useRef(true);
+
+  const rememberPendingControl = useCallback((next: PendingControl | null) => {
+    pendingControlRef.current = next;
+    setPendingControl(next);
+  }, []);
 
   const fetchTelemetry = useCallback(async () => {
     try {
@@ -57,10 +69,14 @@ export default function Dashboard({ sessionId, expiresAt, hasModel }: DashboardP
       setData(payload);
       setOnline(true);
       setLastSync(Date.now());
+      latestTimestampRef.current = payload.latest.timestamp;
+      // A new device frame supersedes whatever was commanded; the same frame does not.
+      const pending = pendingControlRef.current;
+      if (pending && payload.latest.timestamp !== pending.baseline) rememberPendingControl(null);
     } catch {
       if (mounted.current) setOnline(false);
     }
-  }, [router]);
+  }, [rememberPendingControl, router]);
 
   useEffect(() => {
     mounted.current = true;
@@ -81,8 +97,14 @@ export default function Dashboard({ sessionId, expiresAt, hasModel }: DashboardP
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const latest = data?.latest;
+  const latest = data?.latest
+    ? pendingControl
+      ? { ...data.latest, ...pendingControl.patch }
+      : data.latest
+    : null;
   const simulator = data?.source === 'simulator';
+  // Skeleton only while the first poll is in flight; a failed first poll falls back to the offline banner.
+  const loading = data === null && online;
 
   const sendCommand = useCallback(
     async (body: CommandBody): Promise<boolean> => {
@@ -107,13 +129,13 @@ export default function Dashboard({ sessionId, expiresAt, hasModel }: DashboardP
           return false;
         }
 
-        setData((previous) => {
-          if (!previous) return previous;
-          const next = { ...previous.latest };
-          if (body.command === 'SET_MODE' && body.mode) next.mode = body.mode;
-          if (body.command === 'SET_PUMP' && body.pump) next.pump_status = body.pump;
-          if (body.command === 'SET_PWM' && body.pwm_speed) next.pwm_speed = body.pwm_speed;
-          return { ...previous, latest: next };
+        const patch: PendingControl['patch'] = {};
+        if (body.command === 'SET_MODE' && body.mode) patch.mode = body.mode;
+        if (body.command === 'SET_PUMP' && body.pump) patch.pump_status = body.pump;
+        if (body.command === 'SET_PWM' && body.pwm_speed) patch.pwm_speed = body.pwm_speed;
+        rememberPendingControl({
+          patch: { ...(pendingControlRef.current?.patch ?? {}), ...patch },
+          baseline: pendingControlRef.current?.baseline ?? latestTimestampRef.current,
         });
 
         setToast({
@@ -131,91 +153,79 @@ export default function Dashboard({ sessionId, expiresAt, hasModel }: DashboardP
         if (mounted.current) setBusyCommand(null);
       }
     },
-    [fetchTelemetry, router],
+    [fetchTelemetry, rememberPendingControl, router],
   );
 
   const headerStatus = useMemo(() => {
     if (!online) {
       return {
         label: 'Terputus',
-        dot: 'bg-rose-400',
-        ring: 'bg-rose-400/60',
-        pill: 'border-rose-400/30 bg-rose-500/15 text-rose-200',
+        dot: 'bg-harvest-500',
+        pill: 'border-harvest-300 bg-harvest-100 text-harvest-700',
         Icon: WifiOff,
+      };
+    }
+    if (!data) {
+      return {
+        label: 'Menghubungkan',
+        dot: 'bg-ink-muted/50',
+        pill: 'border-paper-300 bg-paper-100 text-ink-soft',
+        Icon: Radio,
       };
     }
     if (simulator) {
       return {
         label: 'Simulasi',
-        dot: 'bg-emerald-400',
-        ring: 'bg-emerald-400/60',
-        pill: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+        dot: 'bg-harvest-500',
+        pill: 'border-harvest-300 bg-harvest-100 text-harvest-700',
         Icon: Radio,
       };
     }
     if (data?.stale) {
       return {
-        label: 'Data Tertunda',
-        dot: 'bg-amber-400',
-        ring: 'bg-amber-400/60',
-        pill: 'border-amber-300/30 bg-amber-400/15 text-amber-200',
+        label: 'Data tertunda',
+        dot: 'bg-harvest-400',
+        pill: 'border-harvest-300 bg-harvest-100 text-harvest-700',
         Icon: Radio,
       };
     }
     return {
       label: 'Live',
-      dot: 'bg-emerald-400',
-      ring: 'bg-emerald-400/60',
-      pill: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+      dot: 'bg-leaf-600',
+      pill: 'border-leaf-300 bg-leaf-50 text-leaf-700',
       Icon: Wifi,
     };
-  }, [data?.stale, online, simulator]);
+  }, [data, online, simulator]);
 
   const StatusIcon = headerStatus.Icon;
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <Leaf
-        aria-hidden
-        strokeWidth={1}
-        className="pointer-events-none fixed -right-8 -top-8 z-0 h-64 w-64 rotate-45 text-emerald-300/10 blur-[0.5px] sm:h-80 sm:w-80"
-      />
-      <Sprout
-        aria-hidden
-        strokeWidth={1}
-        className="pointer-events-none fixed -bottom-10 -left-10 z-0 h-64 w-64 -rotate-12 text-emerald-300/10 blur-[0.5px] sm:h-80 sm:w-80"
-      />
-
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/50 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-500/15 p-2 text-emerald-300 shadow-lg shadow-emerald-950/30">
-              <Leaf className="h-5 w-5" />
-              <span className="absolute -right-1 -top-1 flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-pulse-ring rounded-full bg-emerald-400/70" />
-                <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-slate-950 bg-emerald-400" />
-              </span>
-            </div>
-            <div>
-              <p className="text-sm font-semibold tracking-tight text-white">SPAISY</p>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-emerald-200/70">Sprayer Automatic System</p>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-40 border-b border-paper-300/80 bg-paper-50/95 backdrop-blur-sm">
+        <div className="page-wrap flex items-center gap-3 py-2.5 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-leaf-900 text-leaf-100">
+              <Leaf aria-hidden className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-base leading-none text-ink">SPAISY</p>
+              <p className="mt-1 truncate text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+                Sprayer Automatic System
+              </p>
             </div>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
             <span
+              role="status"
+              aria-live="polite"
               className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-semibold uppercase tracking-wider shadow-lg shadow-black/20 backdrop-blur-md',
+                'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] sm:text-[11px]',
                 headerStatus.pill,
               )}
             >
-              <span className="relative flex h-2 w-2">
-                {online && (
-                  <span className={cn('absolute inline-flex h-full w-full animate-ping rounded-full', headerStatus.ring)} />
-                )}
-                <span className={cn('relative inline-flex h-2 w-2 rounded-full', headerStatus.dot)} />
-              </span>
-              <StatusIcon className="h-3 w-3" />
+              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', headerStatus.dot)} />
+              <StatusIcon aria-hidden className="h-3 w-3 shrink-0" />
               {headerStatus.label}
             </span>
             <UserSessionBadge shortId={sessionId} expiresAt={expiresAt} />
@@ -223,146 +233,206 @@ export default function Dashboard({ sessionId, expiresAt, hasModel }: DashboardP
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="hud-label text-emerald-300/80">Pusat Kontrol Langsung</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Dasbor Telemetri</h1>
-            <p className="mt-1 text-xs text-slate-300">
-              Sistem Otomatisasi Penyemprotan Pestisida Lahan SIKAP — SMAN 1 Kepanjen
+      <main>
+        {/* Field band: the same SIKAP sunset, art-directed so the sun and horizon survive a phone crop. */}
+        <section className="relative isolate overflow-hidden" aria-labelledby="dashboard-title">
+          <img
+            src="/sikap-bg.jpg"
+            alt=""
+            width={1920}
+            height={1080}
+            fetchPriority="high"
+            decoding="async"
+            className="h-48 w-full object-cover object-[50%_62%] sm:h-56 lg:h-64 lg:object-[50%_56%]"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-gradient-to-t from-leaf-900 via-leaf-900/55 to-leaf-900/10"
+          />
+          <div className="absolute inset-x-0 bottom-0">
+            <div className="page-wrap pb-4 pt-14 sm:pb-6">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-paper-200/80">
+                Lahan SIKAP · SMAN 1 Kepanjen
+              </p>
+              <h1
+                id="dashboard-title"
+                className="mt-1 text-[clamp(1.55rem,6vw,2.5rem)] leading-tight text-paper-50"
+              >
+                Dasbor Telemetri
+              </h1>
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-paper-200/85 sm:text-sm">
+                Otomatisasi penyemprotan biopestisida, dipantau langsung dari unit ESP32.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-paper-200/85">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock aria-hidden className="h-3.5 w-3.5" />
+                  <span className="tabular-nums">{now ? formatClock(now) : '--:--:--'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Radio aria-hidden className="h-3.5 w-3.5" />
+                  Sinkron {lastSync ? formatRelative(lastSync, now) : 'belum ada'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="page-wrap space-y-6 py-6 sm:space-y-8 sm:py-8">
+          {loading && (
+            <p role="status" className="sr-only">
+              Memuat data telemetri dari unit SPAISY.
             </p>
+          )}
+
+          {!online && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-harvest-300 bg-harvest-100 px-4 py-3 text-xs leading-relaxed text-harvest-700"
+            >
+              <WifiOff aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                Koneksi ke server terputus. Nilai di bawah adalah data terakhir yang tersimpan, dan
+                sistem mencoba ulang setiap 5 detik.
+              </p>
+            </div>
+          )}
+
+          {online && simulator && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-harvest-300 bg-harvest-100 px-4 py-3 text-xs leading-relaxed text-harvest-700">
+              <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                <span className="font-semibold">Mode simulasi aktif.</span> Kredensial MQTT/Redis
+                belum diatur, jadi angka yang tampil adalah contoh, bukan pembacaan sensor. Isi{' '}
+                <span className="rounded bg-paper-50/70 px-1 font-mono">.env.local</span> untuk
+                menghubungkan perangkat sungguhan.
+              </p>
+            </div>
+          )}
+
+          <section aria-labelledby="readings-title">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+              <div>
+                <p className="plot-tag">Plot 01-04 · Sensor</p>
+                <h2 id="readings-title" className="mt-1 text-lg text-ink sm:text-xl">
+                  Pembacaan lahan
+                </h2>
+              </div>
+              <p className="text-[11px] text-ink-muted">
+                {lastSync ? `Diperbarui ${formatRelative(lastSync, now)}` : 'Menunggu data pertama'}
+              </p>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <MetricCard
+                index="01"
+                label="Suhu udara"
+                sublabel="DHT11"
+                value={formatNumber(latest?.temp)}
+                unit="°C"
+                icon={Thermometer}
+                hint="Rentang kerja optimal 24-34 °C"
+                loading={loading}
+              />
+              <MetricCard
+                index="02"
+                label="Kelembapan udara"
+                sublabel="DHT11"
+                value={formatNumber(latest?.hum_air)}
+                unit="%"
+                icon={Droplets}
+                hint="Kelembapan relatif di sekitar unit"
+                loading={loading}
+              />
+              <MetricCard
+                index="03"
+                label="Kelembapan tanah"
+                sublabel="Tanah"
+                value={formatNumber(latest?.hum_soil)}
+                unit="%"
+                icon={Sprout}
+                hint="Irigasi otomatis aktif di bawah 34%"
+                meter={latest?.hum_soil}
+                loading={loading}
+              />
+              <MetricCard
+                index="04"
+                label="Level tangki"
+                sublabel="Tangki"
+                value={formatNumber(latest?.tank_level)}
+                unit="%"
+                icon={FlaskConical}
+                hint="Isi ulang bila level di bawah 15%"
+                meter={latest?.tank_level}
+                loading={loading}
+              />
+            </div>
+          </section>
+
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <ControlPanel
+              mode={latest?.mode ?? 'AUTO'}
+              pump={latest?.pump_status ?? 'OFF'}
+              pwm={latest?.pwm_speed ?? 100}
+              busyCommand={busyCommand}
+              onCommand={sendCommand}
+              loading={loading}
+              awaiting={pendingControl !== null}
+            />
+            <ModelViewer3D
+              hasModel={hasModel}
+              tankLevel={latest?.tank_level ?? 0}
+              pumpOn={latest?.pump_status === 'ON'}
+              mode={latest?.mode ?? 'AUTO'}
+            />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="chip font-mono">
-              <Clock className="h-3 w-3 text-emerald-300" />
-              {formatClock(now)}
-            </span>
-            <span className="chip">
-              <Activity className="h-3 w-3 text-emerald-300" />
-              Sinkron {lastSync ? formatRelative(lastSync, now) : '—'}
-            </span>
-          </div>
+
+          <TelemetryChart history={data?.history ?? []} loading={loading} />
         </div>
+      </main>
 
-        {!online && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 backdrop-blur-md">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>Koneksi ke server terputus. Menampilkan data terakhir dan mencoba ulang setiap 5 detik.</p>
-          </div>
-        )}
-
-        {online && simulator && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-100 backdrop-blur-md">
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              <span className="font-semibold text-amber-200">Mode simulasi aktif.</span> Kredensial MQTT/Redis belum
-              diatur, jadi data yang tampil adalah contoh. Isi{' '}
-              <span className="rounded bg-white/10 px-1 font-mono">.env.local</span> untuk menghubungkan perangkat
-              sungguhan.
-            </p>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard
-            label="Suhu Udara"
-            sublabel="Air temperature"
-            value={formatNumber(latest?.temp)}
-            unit="°C"
-            icon={Thermometer}
-            hint="Rentang kerja optimal 24 – 34 °C"
-            delay={0}
-          />
-          <MetricCard
-            label="Kelembapan Udara"
-            sublabel="Air humidity"
-            value={formatNumber(latest?.hum_air)}
-            unit="%"
-            icon={Droplets}
-            hint="Kelembapan relatif di sekitar unit"
-            delay={0.05}
-          />
-          <MetricCard
-            label="Kelembapan Tanah"
-            sublabel="Soil moisture"
-            value={formatNumber(latest?.hum_soil)}
-            unit="%"
-            icon={Sprout}
-            hint="Irigasi otomatis aktif di bawah 34%"
-            meter={latest?.hum_soil}
-            delay={0.1}
-          />
-          <MetricCard
-            label="Level Tangki"
-            sublabel="Biopesticide tank"
-            value={formatNumber(latest?.tank_level)}
-            unit="%"
-            icon={FlaskConical}
-            hint="Isi ulang bila level di bawah 15%"
-            meter={latest?.tank_level}
-            delay={0.15}
-          />
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ControlPanel
-            mode={latest?.mode ?? 'AUTO'}
-            pump={latest?.pump_status ?? 'OFF'}
-            pwm={latest?.pwm_speed ?? 100}
-            busyCommand={busyCommand}
-            onCommand={sendCommand}
-          />
-          <ModelViewer3D
-            hasModel={hasModel}
-            tankLevel={latest?.tank_level ?? 0}
-            pumpOn={latest?.pump_status === 'ON'}
-            mode={latest?.mode ?? 'AUTO'}
-          />
-        </div>
-
-        <TelemetryChart history={data?.history ?? []} />
-
-        <footer className="flex flex-wrap items-center justify-between gap-2 pb-4 pt-2 text-[11px] text-slate-400">
+      <footer className="border-t border-paper-300">
+        <div className="page-wrap flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-ink-muted">
           <div className="space-y-0.5">
-            <p className="font-medium text-slate-300">SPAISY · Sprayer Automatic System</p>
-            <p>Tim Peneliti XI-4 SMAN 1 Kepanjen</p>
+            <p className="font-medium text-ink-soft">SPAISY · Sprayer Automatic System</p>
+            <p>Tim Peneliti XI-4, SMAN 1 Kepanjen</p>
           </div>
           <p>
             Sumber data:{' '}
-            <span className={simulator ? 'text-amber-300' : 'text-emerald-300'}>
-              {simulator ? 'Simulator' : 'HiveMQ / Telemetry cache'}
+            <span className={simulator ? 'font-medium text-harvest-700' : 'font-medium text-leaf-700'}>
+              {simulator ? 'Simulator (contoh)' : 'HiveMQ / cache telemetri'}
             </span>
           </p>
-        </footer>
-      </main>
+        </div>
+      </footer>
 
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+      {toast && (
+        <div
+          role="status"
+          className={cn(
+            'fixed bottom-[max(1.1rem,env(safe-area-inset-bottom))] left-4 right-4 z-50 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs shadow-lg shadow-ink/10 sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-sm',
+            toast.type === 'success'
+              ? 'border-leaf-300 bg-paper-50 text-ink'
+              : 'border-harvest-300 bg-paper-50 text-ink',
+          )}
+        >
+          <span
+            aria-hidden
             className={cn(
-              'fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs shadow-xl backdrop-blur-md',
-              toast.type === 'success'
-                ? 'border-emerald-300/30 bg-emerald-950/80 text-slate-100 shadow-black/30'
-                : 'border-rose-400/30 bg-rose-950/80 text-rose-100 shadow-black/30',
+              'mt-1 h-1.5 w-1.5 shrink-0 rounded-full',
+              toast.type === 'success' ? 'bg-leaf-600' : 'bg-harvest-500',
             )}
-            role="status"
+          />
+          <p className="leading-relaxed">{toast.message}</p>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Tutup notifikasi"
+            className="-my-1.5 -mr-2 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-paper-200 hover:text-ink"
           >
-            <span
-              className={cn(
-                'mt-1 h-1.5 w-1.5 shrink-0 rounded-full',
-                toast.type === 'success' ? 'bg-emerald-400' : 'bg-rose-400',
-              )}
-            />
-            <p className="leading-relaxed">{toast.message}</p>
-            <button type="button" onClick={() => setToast(null)} className="ml-1 text-slate-400 hover:text-white">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <X aria-hidden className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

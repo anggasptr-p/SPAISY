@@ -2,9 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * SPAISY visual system
+ * Paper + leaf green + one harvest amber accent. Light, high contrast surfaces because
+ * the dashboard is used outdoors on a phone, in daylight, next to the field.
+ */
+
 :root {
-  color-scheme: dark;
-  --font-inter: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, ui-serif, serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
 html,
@@ -13,111 +21,194 @@ body {
 }
 
 body {
-  @apply bg-slate-950 text-slate-200 antialiased;
-  background-image:
-    radial-gradient(900px circle at 8% -12%, rgba(16, 185, 129, 0.16), transparent 55%),
-    radial-gradient(760px circle at 96% 4%, rgba(52, 211, 153, 0.12), transparent 52%),
-    radial-gradient(700px circle at 50% 110%, rgba(5, 150, 105, 0.1), transparent 60%);
-  background-attachment: fixed;
+  @apply bg-paper-100 text-ink antialiased;
 }
 
 ::selection {
-  background: rgba(16, 185, 129, 0.35);
-  color: #ecfdf5;
+  background: #d6e7d0;
+  color: #12271c;
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(52, 211, 153, 0.35) transparent;
-}
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
 
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+  /* One visible focus treatment for keyboard users on both themes of surface. */
+  :focus-visible {
+    outline: 2px solid #1f6f4a;
+    outline-offset: 2px;
+  }
 
-*::-webkit-scrollbar-thumb {
-  background: rgba(52, 211, 153, 0.3);
-  border-radius: 999px;
+  /* Affordance for anything that can be pressed, per R-39. */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  input[type='range']:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-normal tracking-tight;
+    font-variant-ligatures: common-ligatures;
+  }
 }
 
 @layer components {
-  .glass-panel {
-    @apply rounded-3xl border border-white/15 bg-white/10 shadow-xl shadow-black/20 backdrop-blur-md;
+  .page-wrap {
+    @apply mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8;
   }
 
-  .glass-panel-emerald {
-    @apply glass-panel border-emerald-300/25 bg-emerald-500/10;
+  /* Solid paper surface: readable in sunlight, sits flat on the page on purpose. */
+  .card {
+    @apply rounded-2xl border border-paper-300 bg-paper-50;
+    box-shadow: 0 1px 0 rgba(22, 40, 31, 0.05);
   }
 
-  .hud-label {
-    @apply text-[11px] font-medium uppercase tracking-[0.18em] text-slate-300/80;
+  .card-head {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-paper-300 px-4 py-3.5 sm:px-5;
+  }
+
+  /* Small stamped index, borrowed from research plot markers on the SIKAP land. */
+  .plot-tag {
+    @apply font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted;
+  }
+
+  .field-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-paper-300 bg-paper-100 px-2 py-1 text-[11px] font-medium text-ink-soft;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf-600 focus-visible:ring-offset-2 focus-visible:ring-offset-paper-50 active:translate-y-px disabled:pointer-events-none disabled:opacity-45;
   }
 
   .btn-primary {
-    @apply btn bg-emerald-500 text-emerald-950 shadow-lg shadow-emerald-500/25 hover:bg-emerald-400;
+    @apply btn bg-leaf-600 text-paper-50 hover:bg-leaf-700;
   }
 
   .btn-ghost {
-    @apply btn border border-white/20 bg-white/10 text-slate-100 hover:border-emerald-300/40 hover:bg-white/15;
+    @apply btn border border-paper-300 bg-paper-50 text-ink-soft hover:border-leaf-300 hover:bg-leaf-50 hover:text-ink;
+  }
+
+  .btn-quiet {
+    @apply btn border border-transparent text-ink-muted hover:bg-leaf-50 hover:text-ink;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-slate-400 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/20;
+    @apply w-full rounded-xl border border-paper-300 bg-paper-50 px-4 py-3 text-base text-ink transition-colors placeholder:text-ink-muted/60 hover:border-leaf-300 focus:border-leaf-600 focus:outline-none focus:ring-2 focus:ring-leaf-600/15 sm:text-sm;
+  }
+
+  /* Hairline rule with a measured tick pattern, the section divider of the system. */
+  .rule {
+    @apply h-px w-full bg-paper-300;
   }
 }
 
-/* Range slider — used by the PWM control. */
+/* Loading placeholder: paper-toned block, no shimmer sweep, stops pulsing with reduced motion. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.skeleton {
+  background-color: #ede5d2;
+  border-radius: 4px;
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+}
+
+/* PWM slider. The whole 44px band is the touch target; the track is drawn inside it. */
 .spaisy-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #34d399 var(--fill, 50%), rgba(255, 255, 255, 0.15) var(--fill, 50%));
+  height: 44px;
+  background: transparent;
   outline: none;
+}
+
+.spaisy-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #1f6f4a var(--fill, 50%),
+    #ded3ba var(--fill, 50%)
+  );
 }
 
 .spaisy-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 4px solid #10b981;
-  box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.18), 0 4px 12px rgba(2, 44, 34, 0.45);
-  cursor: pointer;
+  background: #fffdf7;
+  border: 3px solid #1f6f4a;
+  box-shadow: 0 1px 3px rgba(22, 40, 31, 0.25);
   transition: transform 0.15s ease;
 }
 
 .spaisy-range::-webkit-slider-thumb:active {
-  transform: scale(1.08);
+  transform: scale(1.06);
+}
+
+.spaisy-range::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #ded3ba;
+}
+
+.spaisy-range::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: #1f6f4a;
 }
 
 .spaisy-range::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 4px solid #10b981;
-  box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.18);
-  cursor: pointer;
+  background: #fffdf7;
+  border: 3px solid #1f6f4a;
 }
 
 .spaisy-range:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+  opacity: 0.4;
 }
 
+/* Flow dashes: only while the pump is actually running, and they stop with reduced motion. */
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.animate-flow-dash {
+  animation: flow-dash 1.6s linear infinite;
+}
+
+/* Pump motor spin: only while the pump is actually running, and it stops with reduced motion. */
 @keyframes spin-slow {
   to {
     transform: rotate(360deg);
@@ -126,4 +217,16 @@ body {
 
 .animate-spin-slow {
   animation: spin-slow 3.6s linear infinite;
+  transform-origin: 205px 190px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,9 +1,9 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { Leaf, type LucideIcon } from 'lucide-react';
+import { type LucideIcon } from 'lucide-react';
 
 interface MetricCardProps {
+  index: string;
   label: string;
   sublabel: string;
   value: string;
@@ -11,10 +11,11 @@ interface MetricCardProps {
   icon: LucideIcon;
   hint: string;
   meter?: number;
-  delay?: number;
+  loading?: boolean;
 }
 
 export default function MetricCard({
+  index,
   label,
   sublabel,
   value,
@@ -22,47 +23,59 @@ export default function MetricCard({
   icon: Icon,
   hint,
   meter,
-  delay = 0,
+  loading = false,
 }: MetricCardProps) {
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay, ease: 'easeOut' }}
-      className="glass-panel group relative overflow-hidden p-5"
-    >
-      <div className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-emerald-400/20 blur-2xl transition-opacity duration-500 group-hover:opacity-80" />
-      <Leaf
-        aria-hidden
-        strokeWidth={1}
-        className="pointer-events-none absolute -bottom-4 -right-3 h-24 w-24 text-emerald-300/5 transition-colors duration-500 group-hover:text-emerald-300/10"
-      />
-
-      <div className="relative flex items-start justify-between gap-3">
-        <div>
-          <p className="hud-label">{label}</p>
-          <p className="mt-1 text-[11px] text-slate-400">{sublabel}</p>
+    <article className="card flex flex-col p-3.5 sm:p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="plot-tag leading-snug">
+            {index} · {sublabel}
+          </p>
+          <h3 className="mt-1 text-[13px] font-semibold leading-snug text-ink sm:text-sm">{label}</h3>
         </div>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-300/25 bg-emerald-500/15 p-2.5 text-emerald-300">
-          <Icon className="h-5 w-5" strokeWidth={2} />
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-leaf-50 text-leaf-700">
+          <Icon aria-hidden className="h-4 w-4" strokeWidth={1.9} />
         </span>
       </div>
 
-      <div className="relative mt-5 flex items-end gap-1.5">
-        <span className="text-3xl font-bold tabular-nums tracking-tight text-white">{value}</span>
-        <span className="mb-1 text-sm font-medium text-slate-400">{unit}</span>
+      <div className="mt-3 flex items-baseline gap-1" aria-hidden={loading || undefined}>
+        {loading ? (
+          <>
+            <span className="skeleton h-8 w-[4.25rem]" />
+            <span className="skeleton h-3 w-5" />
+          </>
+        ) : (
+          <>
+            <span className="font-display text-3xl leading-none tabular-nums text-ink sm:text-[2rem]">
+              {value}
+            </span>
+            <span className="text-xs font-medium text-ink-muted">{unit}</span>
+          </>
+        )}
       </div>
 
-      {meter !== undefined && (
-        <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+      {meter !== undefined && loading && (
+        <div aria-hidden className="mt-3 h-1.5 w-full rounded-full bg-paper-200" />
+      )}
+
+      {meter !== undefined && !loading && (
+        <div
+          className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-paper-300"
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(meter)}
+          aria-label={`${label} ${Math.round(meter)}%`}
+        >
           <div
-            className="h-full rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.5)] transition-[width] duration-700 ease-out"
+            className="h-full rounded-full bg-leaf-600 transition-[width] duration-500"
             style={{ width: `${Math.max(0, Math.min(100, meter))}%` }}
           />
         </div>
       )}
 
-      <p className="relative mt-3 text-[11px] leading-relaxed text-slate-300/80">{hint}</p>
-    </motion.article>
+      <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">{hint}</p>
+    </article>
   );
 }
