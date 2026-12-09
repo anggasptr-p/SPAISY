@@ -62,12 +62,24 @@ npm install
 ### 3. Konfigurasi Environment Variables
 Buat file `.env.local` di direktori utama proyek dan sesuaikan dengan kredensial layanan *cloud* Anda:
 ```env
+DASHBOARD_PASSWORD_HASH=your_bcrypt_hash
+SESSION_SECRET=your_random_session_secret
 UPSTASH_REDIS_REST_URL=your_upstash_redis_url
 UPSTASH_REDIS_REST_TOKEN=your_upstash_redis_token
-NEXT_PUBLIC_MQTT_BROKER_URL=wss://your-broker-host:8084/mqtt
+
+# Server bridge (Node runtime, TLS)
+NEXT_PUBLIC_MQTT_BROKER_URL=mqtts://your-broker-host:8883
 MQTT_USERNAME=your_mqtt_username
 MQTT_PASSWORD=your_mqtt_password
+
+# Browser actuator channel (WebSocket listener). Without it the app falls back to the API relay.
+NEXT_PUBLIC_MQTT_WSS_URL=wss://your-broker-host:8084/mqtt
+NEXT_PUBLIC_MQTT_USERNAME=your_mqtt_username
+NEXT_PUBLIC_MQTT_PASSWORD=your_mqtt_password
 ```
+
+Topik default mengikuti firmware ESP32: `allio/telemetry` (retained, dibaca dashboard) dan
+`allio/control` (QoS 1, `retain: false`).
 
 ### 4. Jalankan Server Pengembangan
 ```bash

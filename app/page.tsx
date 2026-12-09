@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Dashboard from '@/components/Dashboard';
@@ -14,13 +12,5 @@ export default async function DashboardPage() {
 
   if (!session) redirect('/login?reason=missing_session');
 
-  const hasModel = existsSync(path.join(process.cwd(), 'public', 'models', 'allio-shield.glb'));
-
-  return (
-    <Dashboard
-      sessionId={session.sessionId.slice(0, 8)}
-      expiresAt={session.expiresAt}
-      hasModel={hasModel}
-    />
-  );
+  return <Dashboard sessionId={session.sessionId.slice(0, 8)} expiresAt={session.expiresAt} />;
 }

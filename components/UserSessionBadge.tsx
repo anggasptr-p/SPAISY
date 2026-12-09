@@ -1,33 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, ShieldCheck } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
 
 interface UserSessionBadgeProps {
   shortId: string;
   expiresAt: number;
 }
 
-function remainingLabel(expiresAtMs: number): string {
-  const delta = Math.max(0, expiresAtMs - Date.now());
-  const hours = Math.floor(delta / 3_600_000);
-  const minutes = Math.floor((delta % 3_600_000) / 60_000);
-  if (hours <= 0) return `${minutes}m`;
-  return `${hours}h ${minutes}m`;
-}
-
-export default function UserSessionBadge({ shortId, expiresAt }: UserSessionBadgeProps) {
+export default function UserSessionBadge({ shortId }: UserSessionBadgeProps) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [loggingOut, setLoggingOut] = useState(false);
-  const [remaining, setRemaining] = useState('');
-
-  useEffect(() => {
-    const update = () => setRemaining(remainingLabel(expiresAt * 1000));
-    update();
-    const timer = setInterval(update, 30_000);
-    return () => clearInterval(timer);
-  }, [expiresAt]);
 
   async function logout() {
     setLoggingOut(true);
@@ -40,24 +26,15 @@ export default function UserSessionBadge({ shortId, expiresAt }: UserSessionBadg
   }
 
   return (
-    <div className="flex items-center gap-1.5">
-      <div className="hidden items-center gap-2 rounded-lg border border-paper-300 bg-paper-100 px-2.5 py-1.5 sm:flex">
-        <ShieldCheck aria-hidden className="h-4 w-4 text-leaf-700" />
-        <div className="leading-tight">
-          <p className="font-mono text-[11px] font-semibold text-ink">#{shortId}</p>
-          <p className="text-[10px] text-ink-muted">Sesi{remaining ? ` · ${remaining}` : ' aktif'}</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={logout}
-        disabled={loggingOut}
-        className="btn-ghost min-h-11 min-w-11 px-2.5 text-xs sm:px-3"
-        aria-label={loggingOut ? 'Sedang keluar dari dashboard' : 'Keluar dari dashboard'}
-      >
-        <LogOut aria-hidden className="h-4 w-4" />
-        <span className="hidden sm:inline">{loggingOut ? 'Keluar…' : 'Keluar'}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={logout}
+      disabled={loggingOut}
+      title={`${t('session.label')} #${shortId}`}
+      aria-label={loggingOut ? t('session.loggingOut') : t('session.logout')}
+      className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-raised text-ink-soft transition-colors hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
+    >
+      <LogOut aria-hidden className="h-[18px] w-[18px]" strokeWidth={1.9} />
+    </button>
   );
 }

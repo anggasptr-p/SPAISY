@@ -8,42 +8,33 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Warm paper base: the page reads as a field notebook page, not a screen glow.
-        paper: {
-          50: '#FFFDF7',
-          100: '#F6F1E3',
-          200: '#EDE5D2',
-          300: '#DED3BA',
-        },
-        // Ink, not pure black: darker than any paper tone, softer than #000.
+        // Token colors are channel triplets so opacity modifiers keep working in both themes.
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        raised: 'rgb(var(--raised) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
         ink: {
-          DEFAULT: '#16281F',
-          soft: '#33473C',
-          muted: '#5C6B60',
+          DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
+          soft: 'rgb(var(--ink-soft) / <alpha-value>)',
+          muted: 'rgb(var(--ink-muted) / <alpha-value>)',
         },
-        // Core brand green, sampled from the biopesticide/leaf subject.
-        leaf: {
-          50: '#EAF2E5',
-          100: '#D6E7D0',
-          300: '#94C0A0',
-          500: '#2E7D54',
-          600: '#1F6F4A',
-          700: '#175539',
-          900: '#12271C',
+        brand: {
+          DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
+          solid: 'rgb(var(--brand-solid) / <alpha-value>)',
+          ink: 'rgb(var(--brand-ink) / <alpha-value>)',
         },
-        // Single accent: harvest amber from the SIKAP field photo, used for status and warnings only.
-        harvest: {
-          100: '#F6E3C8',
-          300: '#E6B879',
-          400: '#D99543',
-          500: '#C67328',
-          700: '#8A4A12',
+        warn: {
+          DEFAULT: 'rgb(var(--warn) / <alpha-value>)',
+          ink: 'rgb(var(--warn-ink) / <alpha-value>)',
+        },
+        danger: {
+          DEFAULT: 'rgb(var(--danger) / <alpha-value>)',
+          ink: 'rgb(var(--danger-ink) / <alpha-value>)',
         },
       },
       fontFamily: {
-        // System faces only: a field PWA must paint instantly on poor rural signal.
+        // System faces only: a field PWA on rural cellular must paint instantly.
         sans: ['var(--font-sans)'],
-        display: ['var(--font-display)'],
         mono: ['var(--font-mono)'],
       },
       maxWidth: {
